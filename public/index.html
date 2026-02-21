@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Usuarios - API CRUD</title>
+    <style>
+        :root {
+            --primary-blue: #0056b3;
+            --secondary-blue: #e7f1ff;
+            --dark-blue: #003d80;
+            --light-blue: #f0f7ff;
+            --accent-blue: #00a8ff;
+            --white: #ffffff;
+            --gray: #6c757d;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-blue);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--white);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: var(--primary-blue);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        /* Formulario */
+        .form-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 10px;
+            margin-bottom: 30px;
+            background: var(--secondary-blue);
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        input {
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 20px;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .btn-add { background-color: var(--primary-blue); color: white; }
+        .btn-add:hover { background-color: var(--dark-blue); }
+
+        .btn-edit { background-color: var(--accent-blue); color: white; margin-right: 5px; }
+        .btn-delete { background-color: #dc3545; color: white; }
+
+        /* Tabla */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th {
+            background-color: var(--primary-blue);
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        tr:hover {
+            background-color: var(--secondary-blue);
+        }
+
+        .status-msg {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Administrador de Usuarios</h1>
+
+    <div class="form-group">
+        <input type="hidden" id="userId">
+        <input type="text" id="userName" placeholder="Nombre completo">
+        <input type="email" id="userEmail" placeholder="Correo electrónico">
+        <button id="btnSave" class="btn-add" onclick="handleSave()">Guardar Usuario</button>
+    </div>
+
+    <div id="status" class="status-msg"></div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Email</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="userTableBody">
+            </tbody>
+    </table>
+</div>
+
+<script>
+    const API_URL = 'http://localhost:3000/api/users'; http://localhost:3000/api/users)
+
+    // Al cargar la página, obtener usuarios
+    document.addEventListener('DOMContentLoaded', getUsers);
+
+    // GET /api/users
+    async function getUsers() {
+        try {
+            // Comentado para que no de error si no tienes la API encendida aún
+             const response = await fetch(API_URL);
+             const users = await response.json();
+            
+            // Simulación de datos para visualización inicial
+           
+
+            renderTable(users);
+        } catch (error) {
+            showStatus('Error al cargar usuarios', 'red');
+        }
+    }
+
+    // Renderizar la tabla
+    function renderTable(users) {
+        const tbody = document.getElementById('userTableBody');
+        tbody.innerHTML = '';
+        users.forEach(user => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${user.id}</td>
+                    <td>${user.name}</td>
+                    <td>${user.email}</td>
+                    <td>
+                        <button class="btn-edit" onclick="loadUserIntoForm(${user.id}, '${user.name}', '${user.email}')">Editar</button>
+                        <button class="btn-delete" onclick="deleteUser(${user.id})">Eliminar</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    // Manejar Guardado (POST o PUT)
+    async function handleSave() {
+        const id = document.getElementById('userId').value;
+        const name = document.getElementById('userName').value;
+        const email = document.getElementById('userEmail').value;
+
+        const userData = { name, email };
+
+        if (id) {
+            // PUT /api/users/:id
+            await updateExistingUser(id, userData);
+        } else {
+            // POST /api/users
+            await createNewUser(userData);
+        }
+
+        clearForm();
+        getUsers();
+    }
+
+    async function createNewUser(data) {
+        console.log('Enviando POST a', API_URL, data);
+         await fetch(API_URL, {
+             method: 'POST',
+             headers: { 'Content-Type': 'application/json' },
+             body: JSON.stringify(data)
+         });
+        showStatus('Usuario creado con éxito', 'green');
+    }
+
+    async function updateExistingUser(id, data) {
+        console.log('Enviando PUT a', `${API_URL}/${id}`, data);
+         await fetch(`${API_URL}/${id}`, {
+             method: 'PUT',
+             headers: { 'Content-Type': 'application/json' },
+             body: JSON.stringify(data)
+         });
+        showStatus('Usuario actualizado', 'green');
+    }
+
+    // DELETE /api/users/:id
+    async function deleteUser(id) {
+        if (confirm('¿Estás seguro de eliminar este usuario?')) {
+            console.log('Enviando DELETE a', `${API_URL}/${id}`);
+             await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+            showStatus('Usuario eliminado', 'orange');
+            getUsers();
+        }
+    }
+
+    // Auxiliares
+    function loadUserIntoForm(id, name, email) {
+        document.getElementById('userId').value = id;
+        document.getElementById('userName').value = name;
+        document.getElementById('userEmail').value = email;
+        document.getElementById('btnSave').innerText = 'Actualizar Usuario';
+    }
+
+    function clearForm() {
+        document.getElementById('userId').value = '';
+        document.getElementById('userName').value = '';
+        document.getElementById('userEmail').value = '';
+        document.getElementById('btnSave').innerText = 'Guardar Usuario';
+    }
+
+    function showStatus(msg, color) {
+        const status = document.getElementById('status');
+        status.innerText = msg;
+        status.style.color = color;
+        setTimeout(() => status.innerText = '', 3000);
+    }
+</script>
+
+</body>
+</html>
