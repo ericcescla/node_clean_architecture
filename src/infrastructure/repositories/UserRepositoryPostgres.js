@@ -37,4 +37,9 @@ export class UserRepositoryPostgres extends UserRepository {
         await pool.query('DELETE FROM users WHERE id = $1', [id]);
         return true;
     }
+
+    async duplicateEmail(email) {
+        return pool.query('SELECT 1 FROM users WHERE email = $1', [email])
+            .then(result => result.rowCount > 0);
+    }
 }

@@ -14,5 +14,5 @@ export const pool = new Pool({
 });
 
 pool.query('SELECT 1')
-  .then(() => console.log('DB conectada OK'))
+  .then(() => console.log('DB connected OK'))
   .catch(err => console.error('DB ERROR', err));

@@ -1,5 +1,6 @@
 import express from 'express';
 import userRoutes from './interfaces/routes/user.routes.js';
+import { errorHandler } from './interfaces/middlewares/errorHandler.js';
 
 export const app = express();
 
@@ -12,3 +13,5 @@ next();
 
 app.use(express.json());
 app.use('/api/users', userRoutes);
+
+app.use(errorHandler);
