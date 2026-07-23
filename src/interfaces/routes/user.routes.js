@@ -1,14 +1,15 @@
 import { Router } from 'express';
 import { UserRepositoryPostgres } from '../../infrastructure/repositories/UserRepositoryPostgres.js';
 import { UserController } from '../controllers/UserController.js';
+import { authenticate } from '../middlewares/authMiddleware.js';
 
 const router = Router();
 const controller = new UserController(new UserRepositoryPostgres());
 
-router.post('/', controller.create);
-router.get('/', controller.getAll);
-router.get('/:id', controller.getById);
-router.put('/:id', controller.update);
-router.delete('/:id', controller.delete);
+router.post('/', authenticate, controller.create);
+router.get('/', authenticate, controller.getAll);
+router.get('/:id', authenticate, controller.getById);
+router.put('/:id', authenticate, controller.update);
+router.delete('/:id', authenticate, controller.delete);
 
 export default router;

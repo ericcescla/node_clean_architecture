@@ -4,7 +4,7 @@ export class GetUsers {
     }
 
 
-    execute() {
-        return this.userRepository.findAll();
+    execute({ limit, offset } = {}) {
+        return this.userRepository.findAll({ limit, offset });
     }
 }

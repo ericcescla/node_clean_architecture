@@ -4,7 +4,10 @@ import {
     GetUserById,
     UpdateUser,
     DeleteUser
-} from '../../application/usecases/userUsecases/index.js';
+} from '../../application/usecases/user/index.js';
+import { CreateUserDto } from '../../application/dto/CreateUserDto.js';
+import { UpdateUserDto } from '../../application/dto/UpdateUserDto.js';
+import { AppError } from '../../domain/error/appError.js';
 
 export class UserController {
     constructor(repository) {
@@ -18,7 +21,8 @@ export class UserController {
 
     create = async (req, res, next) => {
         try {
-            const user = await this.createUser.execute(req.body);
+            const createUserDto = new CreateUserDto(req.body);
+            const user = await this.createUser.execute(createUserDto);
             res.status(201).json(user);
         } catch (error) {
            next(error);
@@ -28,7 +32,10 @@ export class UserController {
 
     getAll = async (req, res, next) => {
         try {
-        res.json(await this.getUsers.execute());
+            const limit = parseInt(req.query.limit, 10);
+            const offset = parseInt(req.query.offset, 10);
+            const users = await this.getUsers.execute({ limit, offset });
+            res.json(users);
         } catch (error) {
             next(error);
         }
@@ -37,8 +44,11 @@ export class UserController {
 
     getById = async (req, res, next) => {
         try {
-        const user = await this.getUserById.execute(req.params.id);
-        res.json(user);
+            const user = await this.getUserById.execute(req.params.id);
+            if (!user) {
+                throw new AppError('User not found', 404);
+            }
+            res.json(user);
         } catch (error) {
             next(error);
         }
@@ -48,8 +58,12 @@ export class UserController {
 
     update = async (req, res, next) => {
         try {
-        const user = await this.updateUser.execute(req.params.id, req.body);
-        res.json(user);
+            const updateUserDto = new UpdateUserDto(req.body);
+            const user = await this.updateUser.execute(req.params.id, updateUserDto);
+            if (!user) {
+                throw new AppError('User not found', 404);
+            }
+            res.json(user);
         } catch (error) {
             next(error);
         }
@@ -59,9 +73,8 @@ export class UserController {
 
     delete = async (req, res, next) => {
         try {
-            const { name } = await this.getUserById.execute(req.params.id);
-            await this.deleteUser.execute(req.params.id);
-            res.json(`El usuario ${name} ha sido eliminado`).status(204);
+            const deletedUser = await this.deleteUser.execute(req.params.id);
+            res.status(200).json(deletedUser);
         } catch (error) {
             next(error);
         }
